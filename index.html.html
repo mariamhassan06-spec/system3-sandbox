@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDPG341 — System 3: Hydraulic Liquid-Level Control Sandbox</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --oil-high: #f97316;
+      --oil-low: #38bdf8;
+      --water: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 22px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badge-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #475569;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: #7dd3fc;
+    }
+
+    button.step-btn {
+      background: var(--accent-2);
+      color: #052e16;
+      border-color: var(--accent-2);
+    }
+
+    button.step-btn:hover {
+      background: #4ade80;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    button.danger:hover {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    .canvas-wrapper {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas#systemCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .telemetry-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .tele-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .tele-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .tele-val {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .slider-item {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 0.84rem;
+    }
+
+    .slider-name {
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .slider-name span {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 0.78rem;
+    }
+
+    .slider-value {
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .derived-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .derived-item {
+      text-align: center;
+    }
+
+    .derived-item .lbl {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .derived-item .val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* =====================================================================
+       PLACEHOLDER SLOTS FOR TEAMMATE #6 (STEP PLOT, BODE PLOT, METRICS)
+       ===================================================================== */
+    .teammate6-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .teammate6-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .placeholder-box {
+      border: 2px dashed #475569;
+      border-radius: 10px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    .placeholder-box strong {
+      color: var(--accent);
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    .placeholder-box code {
+      background: #0f172a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #e2e8f0;
+      font-size: 0.8rem;
+    }
+  
+    .plot-cv{width:100%;display:block;background:#0b1220;border:1px solid var(--border);border-radius:10px}
+    .legend{font-size:.76rem;color:var(--muted)}
+    .lg{display:inline-block;width:20px;border-top:3px solid;vertical-align:middle;margin-right:4px}
+    .lg.dot{border-top-style:dotted}.lg.dash{border-top-style:dashed}
+    .m-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+    .m-card{background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+    .m-l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+    .m-v{font-size:1rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+    .m-v.ok{color:var(--accent-2)}.m-v.warn{color:var(--warn)}
+    .m-h{font-size:.72rem;color:var(--muted)}
+    .seg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:var(--muted)}
+    .seg select{background:#334155;color:#fff;border:1px solid #475569;border-radius:8px;padding:6px 8px}
+    .seg button.on{background:var(--accent);color:#0f172a;border-color:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>System 3: Hydraulic-Servo Liquid-Level Control Sandbox</h1>
+        <p>MDPG341 Course Project (Phase 2) &bull; State-Space Model: &xdot; = Ax + Bu, y = Cx + Du</p>
+      </div>
+      <div class="badge-group">
+        <span class="badge">Closed-Loop Integral Control</span>
+        <span class="badge">RK4 Real-Time Physics</span>
+        <span class="badge">Base Sandbox (Task #5)</span>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- LEFT COLUMN: PHYSICAL ANIMATION + LIVE TELEMETRY -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Physical System Animation</div>
+          <div class="controls-bar">
+            <button id="btnPlayPause" class="primary">Pause</button>
+            <button id="btnTriggerStep" class="step-btn">Apply Step Disturbance (q<sub>d</sub>)</button>
+            <button id="btnUnitStep">Test Unit Step (q<sub>d</sub> = 1.0)</button>
+            <button id="btnReset" class="danger">Reset</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="systemCanvas" width="820" height="470"></canvas>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tele-box">
+            <div class="tele-label">Simulation Time (t)</div>
+            <div class="tele-val" id="teleTime">0.00 s</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-label">Level Deviation h(t)</div>
+            <div class="tele-val" id="teleH">+0.0000 m</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-label">Piston Disp. y(t)</div>
+            <div class="tele-val" id="teleY">+0.0000 m</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-label">Spool Disp. x(t)</div>
+            <div class="tele-val" id="teleX">+0.00 mm</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-label">Total Level H = H&#772; + h</div>
+            <div class="tele-val" id="teleTotalH">0.2000 m</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-label">Inlet Dev. q<sub>i</sub> = -K<sub>v</sub>y</div>
+            <div class="tele-val" id="teleQi">+0.0000 m&sup3;/s</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-label">Outlet Dev. q<sub>o</sub> = h/R</div>
+            <div class="tele-val" id="teleQo">+0.0000 m&sup3;/s</div>
+          </div>
+          <div class="tele-box">
+            <div class="tele-label">Active Disturbance q<sub>d</sub></div>
+            <div class="tele-val" id="teleQd">0.0000 m&sup3;/s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: INTERACTIVE PARAMETER SLIDERS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Interactive Physical Parameters</div>
+          <button id="btnRestoreDefaults">Restore Report Defaults</button>
+        </div>
+
+        <div class="derived-bar">
+          <div class="derived-item">
+            <div class="lbl">K<sub>1</sub> = K<sub>p</sub>/A<sub>p</sub></div>
+            <div class="val" id="valK1">0.200 s<sup>-1</sup></div>
+          </div>
+          <div class="derived-item">
+            <div class="lbl">Natural Freq (&omega;<sub>n</sub>)</div>
+            <div class="val" id="valWn">0.1732 rad/s</div>
+          </div>
+          <div class="derived-item">
+            <div class="lbl">Damping Ratio (&zeta;)</div>
+            <div class="val" id="valZeta">0.7217</div>
+          </div>
+          <div class="derived-item">
+            <div class="lbl">Settling Time (T<sub>s</sub>)</div>
+            <div class="val" id="valTs">32.00 s</div>
+          </div>
+        </div>
+
+        <div class="sliders-grid">
+          <!-- Disturbance Input q_d -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Disturbance Flow Step q<sub>d</sub> <span>(Input u)</span></div>
+              <div class="slider-value" id="disp_qd">0.050 m&sup3;/s</div>
+            </div>
+            <input type="range" id="slider_qd" min="-0.15" max="0.20" step="0.005" value="0.05" />
+          </div>
+
+          <!-- Tank Capacitance C -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Tank Capacitance C <span>(Cross-sectional Area)</span></div>
+              <div class="slider-value" id="disp_C">1.00 m&sup2;</div>
+            </div>
+            <input type="range" id="slider_C" min="0.30" max="3.00" step="0.05" value="1.00" />
+          </div>
+
+          <!-- Outlet Resistance R -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Outlet Resistance R <span>(2H&#772;/Q&#772;)</span></div>
+              <div class="slider-value" id="disp_R">4.00 s/m&sup2;</div>
+            </div>
+            <input type="range" id="slider_R" min="1.00" max="10.00" step="0.10" value="4.00" />
+          </div>
+
+          <!-- Inlet Valve Gain Kv -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Inlet Valve Gain K<sub>v</sub></div>
+              <div class="slider-value" id="disp_Kv">0.50 m&sup2;/s</div>
+            </div>
+            <input type="range" id="slider_Kv" min="0.10" max="1.50" step="0.05" value="0.50" />
+          </div>
+
+          <!-- Pilot Valve Flow Gain Kp -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Pilot-Valve Flow Gain K<sub>p</sub></div>
+              <div class="slider-value" id="disp_Kp">0.0010 m&sup2;/s</div>
+            </div>
+            <input type="range" id="slider_Kp" min="0.0002" max="0.0040" step="0.0001" value="0.0010" />
+          </div>
+
+          <!-- Power Piston Area Ap -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Power-Piston Area A<sub>p</sub></div>
+              <div class="slider-value" id="disp_Ap">0.0050 m&sup2;</div>
+            </div>
+            <input type="range" id="slider_Ap" min="0.0020" max="0.0150" step="0.0005" value="0.0050" />
+          </div>
+
+          <!-- Lever Length a -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Lever Arm a <span>(Hinge to Pilot Valve)</span></div>
+              <div class="slider-value" id="disp_a">0.30 m</div>
+            </div>
+            <input type="range" id="slider_a" min="0.10" max="0.80" step="0.02" value="0.30" />
+          </div>
+
+          <!-- Lever Length b -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Lever Arm b <span>(Pilot Valve to Float)</span></div>
+              <div class="slider-value" id="disp_b">0.70 m</div>
+            </div>
+            <input type="range" id="slider_b" min="0.20" max="1.50" step="0.02" value="0.70" />
+          </div>
+
+          <!-- Simulation Speed -->
+          <div class="slider-item">
+            <div class="slider-top">
+              <div class="slider-name">Animation Speed Multiplier</div>
+              <div class="slider-value" id="disp_speed">2.0x</div>
+            </div>
+            <input type="range" id="slider_speed" min="0.5" max="5.0" step="0.5" value="2.0" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         TEAMMATE #6 INTEGRATION SECTION (STEP PLOT, BODE PLOT & METRICS)
+         ======================================================================= -->
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="card-header">
+        <div class="card-title">Transient &amp; Steady-State Response Metrics (unit-step disturbance)</div>
+      </div>
+      <!-- TEAMMATE #6: Render response metrics cards inside #metrics-slot -->
+      <div id="metrics-slot"></div>
+    </div>
+
+    <div class="teammate6-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Unit-Step Disturbance Response Plot H(s)/Q<sub>d</sub>(s)</div>
+        </div>
+        <!-- TEAMMATE #6: Render Step Response Chart inside #step-plot-slot -->
+        <canvas id="stepCanvas" class="plot-cv" style="height:320px"></canvas>
+        <div class="legend"><span class="lg" style="border-color:#38bdf8"></span>RK4 (sandbox engine) <span class="lg dot" style="border-color:#f59e0b"></span>Analytical check · <b style="color:#22c55e">Tp</b> peak time · <b style="color:#ef4444">Ts</b> settling time · hover for values</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Bode Magnitude &amp; Phase Plots</div>
+        </div>
+        <!-- TEAMMATE #6: Render Bode Plots inside #bode-plot-slot -->
+        <div class="seg"><label>Plot: <select id="modeSel"><option value="G">System 3: G(s) = H/Qd</option><option value="L">System 3: loop L(s) (margins)</option><option value="E1">Lecture ex. 1</option><option value="E2">Lecture ex. 2 (K = 1)</option><option value="E3">Lecture ex. 3</option></select></label><label><input type="checkbox" id="showComp" checked> show components</label></div>
+        <canvas id="bodeMagCanvas" class="plot-cv" style="height:230px"></canvas>
+        <canvas id="bodePhCanvas" class="plot-cv" style="height:200px"></canvas>
+        <div class="legend"><span class="lg" style="border-color:#38bdf8"></span>Exact <span class="lg" style="border-color:#f59e0b;border-top-width:4px"></span>Asymptotic (composite) <span class="lg dash" style="border-color:#94a3b8"></span>Components · <b style="color:#22c55e">ωn</b> corner · hover for values</div>
+        <div class="legend" id="bodeInfo" style="line-height:1.55"></div>
+        <canvas id="polarCanvas" class="plot-cv" style="height:320px"></canvas>
+        <div class="legend">Polar (Nyquist) plot of the selected function: solid = ω &gt; 0, dashed = mirror (ω &lt; 0), <b style="color:#22c55e">●</b> corner frequencies, <b style="color:#ef4444">✕</b> critical point −1.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // 1. DEFAULT PARAMETERS (Exact values from State_Space_Representation.pdf)
+      // =========================================================================
+      const DEFAULTS = {
+        C: 1.0,       // Tank capacitance (m^2)
+        H0: 0.2,      // Steady-state operating level (m)
+        Q0: 0.1,      // Steady-state flow rate (m^3/s)
+        R: 4.0,       // Linearized outlet resistance = 2*H0/Q0 (s/m^2)
+        Kv: 0.5,      // Inlet valve flow gain (m^2/s)
+        Ap: 0.005,    // Power cylinder piston area (m^2)
+        Kp: 0.001,    // Pilot valve flow gain (m^2/s)
+        a: 0.3,       // Lever length: hinge to pilot valve (m)
+        b: 0.7,       // Lever length: pilot valve to float rod (m)
+        qd: 0.05,     // Step disturbance amplitude (m^3/s)
+        speed: 2.0    // Visual time multiplier
+      };
+
+      let params = { ...DEFAULTS };
+
+      // Dynamic simulation state: x1 = h (m), x2 = y (m)
+      let state = {
+        t: 0,
+        h: 0,
+        y: 0,
+        stepActive: true,
+        activeQd: DEFAULTS.qd,
+        running: true,
+        wavePhase: 0
+      };
+
+      const listeners = [];
+
+      // =========================================================================
+      // 2. MATHEMATICAL ENGINE (State-Space & Transfer Function)
+      // =========================================================================
+      function getDerived() {
+        const K1 = params.Kp / params.Ap;
+        const leverRatio = params.a / (params.a + params.b);
+        const wn = Math.sqrt((params.Kv * K1 * leverRatio) / params.C);
+        const zeta = 1 / (2 * params.C * params.R * wn);
+        const Ts = 4 / (zeta * wn);
+        return { K1, leverRatio, wn, zeta, Ts };
+      }
+
+      // State derivative: x_dot = A*x + B*u
+      // x1 = h, x2 = y, u = qd
+      function derivatives(h, y, qd) {
+        const { K1, leverRatio } = getDerived();
+        const dh = (-params.Kv * y + qd - h / params.R) / params.C;
+        const dy = K1 * leverRatio * h;
+        return { dh, dy };
+      }
+
+      // 4th-Order Runge-Kutta (RK4) step for high numerical accuracy
+      function rk4Step(dt) {
+        const u = state.stepActive ? state.activeQd : 0;
+        const k1 = derivatives(state.h, state.y, u);
+        const k2 = derivatives(state.h + 0.5 * dt * k1.dh, state.y + 0.5 * dt * k1.dy, u);
+        const k3 = derivatives(state.h + 0.5 * dt * k2.dh, state.y + 0.5 * dt * k2.dy, u);
+        const k4 = derivatives(state.h + dt * k3.dh, state.y + dt * k3.dy, u);
+
+        state.h += (dt / 6) * (k1.dh + 2 * k2.dh + 2 * k3.dh + k4.dh);
+        state.y += (dt / 6) * (k1.dy + 2 * k2.dy + 2 * k3.dy + k4.dy);
+        state.t += dt;
+      }
+
+      // Public API exposed for Teammate #6 (Step & Bode plots + Metrics)
+      window.System3Sandbox = {
+        getParams() {
+          const d = getDerived();
+          return { ...params, K1: d.K1, leverRatio: d.leverRatio };
+        },
+        getStateSpace() {
+          const { K1, leverRatio } = getDerived();
+          return {
+            A: [
+              [-1 / (params.R * params.C), -params.Kv / params.C],
+              [K1 * leverRatio, 0]
+            ],
+            B: [[1 / params.C], [0]],
+            C: [[1, 0]],
+            D: [[0]]
+          };
+        },
+        getTransferFunction() {
+          const { K1, leverRatio, wn, zeta, Ts } = getDerived();
+          return {
+            num: [1 / params.C, 0],
+            den: [1, 1 / (params.R * params.C), (params.Kv * K1 * leverRatio) / params.C],
+            wn,
+            zeta,
+            Ts
+          };
+        },
+        computeStepResponse(tMax = 60, dt = 0.05) {
+          const tArr = [], hArr = [], yArr = [], xArr = [], qiArr = [], qoArr = [];
+          let h = 0, y = 0;
+          const u = 1.0; // Unit step disturbance qd = 1 m^3/s
+          const { leverRatio } = getDerived();
+          const steps = Math.floor(tMax / dt);
+
+          for (let i = 0; i <= steps; i++) {
+            const t = i * dt;
+            tArr.push(t);
+            hArr.push(h);
+            yArr.push(y);
+            xArr.push(leverRatio * h);
+            qiArr.push(-params.Kv * y);
+            qoArr.push(h / params.R);
+
+            const k1 = derivatives(h, y, u);
+            const k2 = derivatives(h + 0.5 * dt * k1.dh, y + 0.5 * dt * k1.dy, u);
+            const k3 = derivatives(h + 0.5 * dt * k2.dh, y + 0.5 * dt * k2.dy, u);
+            const k4 = derivatives(h + dt * k3.dh, y + dt * k3.dy, u);
+
+            h += (dt / 6) * (k1.dh + 2 * k2.dh + 2 * k3.dh + k4.dh);
+            y += (dt / 6) * (k1.dy + 2 * k2.dy + 2 * k3.dy + k4.dy);
+          }
+          return { t: tArr, h: hArr, y_piston: yArr, x_spool: xArr, qi: qiArr, qo: qoArr };
+        },
+        computeBode(wMin = 0.005, wMax = 10, nPoints = 250) {
+          const { K1, leverRatio } = getDerived();
+          const a1 = 1 / (params.R * params.C);
+          const a0 = (params.Kv * K1 * leverRatio) / params.C;
+          const b1 = 1 / params.C;
+
+          const omega = [], mag_dB = [], phase_deg = [];
+          const logMin = Math.log10(wMin);
+          const logMax = Math.log10(wMax);
+
+          for (let i = 0; i < nPoints; i++) {
+            const w = Math.pow(10, logMin + (i / (nPoints - 1)) * (logMax - logMin));
+            // T(jw) = (j*w*b1) / ((a0 - w^2) + j*w*a1)
+            const numRe = 0;
+            const numIm = w * b1;
+            const denRe = a0 - w * w;
+            const denIm = w * a1;
+
+            const magNum = Math.hypot(numRe, numIm);
+            const magDen = Math.hypot(denRe, denIm);
+            const mag = magNum / magDen;
+
+            const angNum = Math.atan2(numIm, numRe);
+            const angDen = Math.atan2(denIm, denRe);
+            let deg = ((angNum - angDen) * 180) / Math.PI;
+            while (deg > 180) deg -= 360;
+            while (deg < -180) deg += 360;
+
+            omega.push(w);
+            mag_dB.push(20 * Math.log10(mag));
+            phase_deg.push(deg);
+          }
+          return { omega, mag_dB, phase_deg };
+        },
+        onParamsChange(cb) {
+          if (typeof cb === 'function') listeners.push(cb);
+        }
+      };
+
+      function notifyListeners() {
+        listeners.forEach(fn => {
+          try { fn(window.System3Sandbox.getParams()); } catch (e) { console.error(e); }
+        });
+      }
+
+      // =========================================================================
+      // 3. UI & SLIDER BINDING
+      // =========================================================================
+      const sliderIds = ['qd', 'C', 'R', 'Kv', 'Kp', 'Ap', 'a', 'b', 'speed'];
+
+      function updateDerivedUI() {
+        const { K1, wn, zeta, Ts } = getDerived();
+        document.getElementById('valK1').innerHTML = `${K1.toFixed(3)} s<sup>-1</sup>`;
+        document.getElementById('valWn').textContent = `${wn.toFixed(4)} rad/s`;
+        document.getElementById('valZeta').textContent = `${zeta.toFixed(4)}`;
+        document.getElementById('valTs').textContent = `${Ts.toFixed(2)} s`;
+      }
+
+      function syncSlidersFromParams() {
+        document.getElementById('slider_qd').value = params.qd;
+        document.getElementById('disp_qd').innerHTML = `${params.qd.toFixed(3)} m&sup3;/s`;
+
+        document.getElementById('slider_C').value = params.C;
+        document.getElementById('disp_C').innerHTML = `${params.C.toFixed(2)} m&sup2;`;
+
+        document.getElementById('slider_R').value = params.R;
+        document.getElementById('disp_R').innerHTML = `${params.R.toFixed(2)} s/m&sup2;`;
+
+        document.getElementById('slider_Kv').value = params.Kv;
+        document.getElementById('disp_Kv').innerHTML = `${params.Kv.toFixed(2)} m&sup2;/s`;
+
+        document.getElementById('slider_Kp').value = params.Kp;
+        document.getElementById('disp_Kp').innerHTML = `${params.Kp.toFixed(4)} m&sup2;/s`;
+
+        document.getElementById('slider_Ap').value = params.Ap;
+        document.getElementById('disp_Ap').innerHTML = `${params.Ap.toFixed(4)} m&sup2;`;
+
+        document.getElementById('slider_a').value = params.a;
+        document.getElementById('disp_a').textContent = `${params.a.toFixed(2)} m`;
+
+        document.getElementById('slider_b').value = params.b;
+        document.getElementById('disp_b').textContent = `${params.b.toFixed(2)} m`;
+
+        document.getElementById('slider_speed').value = params.speed;
+        document.getElementById('disp_speed').textContent = `${params.speed.toFixed(1)}x`;
+
+        updateDerivedUI();
+      }
+
+      sliderIds.forEach(key => {
+        const el = document.getElementById(`slider_${key}`);
+        el.addEventListener('input', () => {
+          params[key] = parseFloat(el.value);
+          if (key === 'qd' && state.stepActive) {
+            state.activeQd = params.qd;
+          }
+          syncSlidersFromParams();
+          notifyListeners();
+        });
+      });
+
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        state.running = !state.running;
+        document.getElementById('btnPlayPause').textContent = state.running ? 'Pause' : 'Resume';
+      });
+
+      document.getElementById('btnTriggerStep').addEventListener('click', () => {
+        state.t = 0;
+        state.h = 0;
+        state.y = 0;
+        state.stepActive = true;
+        state.activeQd = params.qd;
+        state.running = true;
+        document.getElementById('btnPlayPause').textContent = 'Pause';
+      });
+
+      document.getElementById('btnUnitStep').addEventListener('click', () => {
+        state.t = 0;
+        state.h = 0;
+        state.y = 0;
+        state.stepActive = true;
+        state.activeQd = 1.0;
+        state.running = true;
+        document.getElementById('btnPlayPause').textContent = 'Pause';
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.t = 0;
+        state.h = 0;
+        state.y = 0;
+        state.stepActive = false;
+        state.activeQd = 0;
+      });
+
+      document.getElementById('btnRestoreDefaults').addEventListener('click', () => {
+        params = { ...DEFAULTS };
+        state.t = 0;
+        state.h = 0;
+        state.y = 0;
+        state.stepActive = true;
+        state.activeQd = params.qd;
+        syncSlidersFromParams();
+        notifyListeners();
+      });
+
+      // =========================================================================
+      // 4. HTML5 CANVAS PHYSICAL ANIMATION
+      // =========================================================================
+      const canvas = document.getElementById('systemCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function drawArrow(x1, y1, x2, y2, color, width = 2) {
+        const headlen = 7;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headlen * Math.cos(angle - Math.PI / 6), y2 - headlen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headlen * Math.cos(angle + Math.PI / 6), y2 - headlen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const W = canvas.width;
+        const H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // Subtle engineering grid background
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+        }
+        for (let gy = 0; gy < H; gy += 40) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+        }
+
+        const { leverRatio } = getDerived();
+        const x_spool = leverRatio * state.h;
+        const qi = -params.Kv * state.y;
+        const qo = state.h / params.R;
+        const qd = state.stepActive ? state.activeQd : 0;
+
+        // Visual scaling (clamped so large unit-step tests remain visually neat inside tank)
+        const scaleFactor = Math.abs(qd) > 0.25 ? 45 : 320;
+        const h_px = Math.max(-75, Math.min(95, state.h * scaleFactor));
+        const x_px = Math.max(-22, Math.min(22, x_spool * scaleFactor * 1.4));
+        const y_px = Math.max(-28, Math.min(28, state.y * (Math.abs(qd) > 0.25 ? 30 : 210)));
+
+        // Coordinates layout
+        const hingeX = 75;
+        const hingeY = 85;
+        const floatX = 605;
+        const leverSpan = floatX - hingeX;
+        const pilotX = hingeX + leverRatio * leverSpan;
+        const floatY = hingeY - h_px;
+        const pilotPivotY = hingeY - x_px;
+
+        // -----------------------------------------------------------------------
+        // A. WATER TANK & LIQUID LEVEL
+        // -----------------------------------------------------------------------
+        const tankX = 435;
+        const tankY = 250;
+        const tankW = Math.min(310, Math.max(175, 220 + (params.C - 1.0) * 35));
+        const tankH = 185;
+        const baseWaterH = 95;
+        const waterH = Math.max(15, Math.min(tankH - 12, baseWaterH + h_px));
+        const waterTopY = tankY + tankH - waterH;
+
+        // Water body with animated surface wave
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(tankX + 3, tankY + tankH - 3);
+        ctx.lineTo(tankX + 3, waterTopY);
+        for (let wx = 0; wx <= tankW - 6; wx += 6) {
+          const wave = Math.sin(wx * 0.08 + state.wavePhase) * 2.2;
+          ctx.lineTo(tankX + 3 + wx, waterTopY + wave);
+        }
+        ctx.lineTo(tankX + tankW - 3, tankY + tankH - 3);
+        ctx.closePath();
+        const waterGrad = ctx.createLinearGradient(0, waterTopY, 0, tankY + tankH);
+        waterGrad.addColorStop(0, 'rgba(14, 165, 233, 0.72)');
+        waterGrad.addColorStop(1, 'rgba(3, 105, 161, 0.90)');
+        ctx.fillStyle = waterGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Steady-state reference level dashed line (H_bar)
+        const refY = tankY + tankH - baseWaterH;
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(tankX + 4, refY);
+        ctx.lineTo(tankX + tankW - 4, refY);
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '600 11px sans-serif';
+        ctx.fillText(`H̄ = ${params.H0.toFixed(2)} m`, tankX + 10, refY - 5);
+        ctx.restore();
+
+        // Tank walls (open top)
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(tankX, tankY);
+        ctx.lineTo(tankX, tankY + tankH);
+        ctx.lineTo(tankX + tankW, tankY + tankH);
+        ctx.lineTo(tankX + tankW, tankY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 12px sans-serif';
+        ctx.fillText(`Tank (C = ${params.C.toFixed(2)} m²)`, tankX + 12, tankY + tankH - 12);
+
+        // -----------------------------------------------------------------------
+        // B. INLET WATER PIPE & CONTROL VALVE
+        // -----------------------------------------------------------------------
+        const powerCylX = 365;
+        const powerCylY = 175;
+        const inletValveX = powerCylX;
+        const inletValveY = 285;
+
+        // Supply pipe from left to inlet valve, then into tank
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(35, inletValveY);
+        ctx.lineTo(inletValveX - 18, inletValveY);
+        ctx.moveTo(inletValveX + 18, inletValveY);
+        ctx.lineTo(tankX + 35, inletValveY);
+        ctx.lineTo(tankX + 35, tankY + 12);
+        ctx.stroke();
+
+        // Water stream falling into tank (thickness proportional to Q0 + qi)
+        const totalIn = Math.max(0.01, params.Q0 + qi);
+        const streamW = Math.max(2, Math.min(12, (totalIn / params.Q0) * 6));
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.fillRect(tankX + 35 - streamW / 2, tankY + 12, streamW, waterTopY - (tankY + 12));
+
+        // Inlet Valve body (bow-tie)
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(inletValveX - 18, inletValveY - 12);
+        ctx.lineTo(inletValveX + 18, inletValveY + 12);
+        ctx.lineTo(inletValveX + 18, inletValveY - 12);
+        ctx.lineTo(inletValveX - 18, inletValveY + 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Valve plug moving with piston y
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(inletValveX - 5, inletValveY - 14 + y_px * 0.45, 10, 12);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('Inlet Valve', inletValveX - 28, inletValveY + 26);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`Q̄ + qᵢ = ${totalIn.toFixed(3)} m³/s`, tankX + 46, tankY + 24);
+
+        // -----------------------------------------------------------------------
+        // C. DISTURBANCE PIPE (q_d) ON RIGHT
+        // -----------------------------------------------------------------------
+        const distPipeX = tankX + tankW - 32;
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(W - 20, 222);
+        ctx.lineTo(distPipeX, 222);
+        ctx.lineTo(distPipeX, tankY + 10);
+        ctx.stroke();
+
+        // Disturbance valve symbol
+        ctx.fillStyle = qd !== 0 ? '#22c55e' : '#334155';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(distPipeX + 26, 212);
+        ctx.lineTo(distPipeX + 46, 232);
+        ctx.lineTo(distPipeX + 46, 212);
+        ctx.lineTo(distPipeX + 26, 232);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (Math.abs(qd) > 1e-5) {
+          const dW = Math.max(3, Math.min(14, Math.abs(qd) * 90));
+          ctx.fillStyle = qd > 0 ? 'rgba(34, 197, 94, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+          ctx.fillRect(distPipeX - dW / 2, tankY + 10, dW, waterTopY - (tankY + 10));
+        }
+
+        ctx.fillStyle = qd !== 0 ? '#4ade80' : '#94a3b8';
+        ctx.font = '600 11px sans-serif';
+        ctx.fillText(`Disturbance qd = ${qd.toFixed(3)}`, distPipeX - 25, 204);
+
+        // -----------------------------------------------------------------------
+        // D. OUTLET PIPE & HYDRAULIC RESISTANCE R
+        // -----------------------------------------------------------------------
+        const outY = tankY + tankH - 18;
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(tankX + tankW, outY);
+        ctx.lineTo(W - 15, outY);
+        ctx.stroke();
+
+        const outValveX = tankX + tankW + 32;
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(outValveX - 12, outY - 10);
+        ctx.lineTo(outValveX + 12, outY + 10);
+        ctx.lineTo(outValveX + 12, outY - 10);
+        ctx.lineTo(outValveX - 12, outY + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const totalOut = Math.max(0, params.Q0 + qo);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(`R = ${params.R.toFixed(1)}`, outValveX - 18, outY + 24);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`Q̄ + qₒ = ${totalOut.toFixed(3)}`, outValveX - 24, outY - 16);
+
+        // -----------------------------------------------------------------------
+        // E. PILOT VALVE & HYDRAULIC POWER CYLINDER (INTEGRAL CONTROLLER)
+        // -----------------------------------------------------------------------
+        const pvX = pilotX;
+        const pvY = 175;
+        const pvW = 36;
+        const pvH = 82;
+
+        // Hydraulic Oil Supply Pump & Sump on far left
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(45, 215, 65, 32);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('Oil Sump', 56, 235);
+
+        // Pump circle
+        ctx.beginPath();
+        ctx.arc(77, 175, 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#f97316';
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('Ps', 71, 179);
+
+        // Supply line (Ps) & Return line
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(91, 175);
+        ctx.lineTo(pvX - pvW / 2, 175);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pvX - pvW / 2, 148);
+        ctx.lineTo(55, 148);
+        ctx.lineTo(55, 215);
+        ctx.moveTo(pvX - pvW / 2, 202);
+        ctx.lineTo(65, 202);
+        ctx.lineTo(65, 215);
+        ctx.stroke();
+
+        // Connecting Oil Lines A (top chamber) & B (bottom chamber)
+        const lineAColor = x_spool > 0.0002 ? '#f97316' : (x_spool < -0.0002 ? '#38bdf8' : '#64748b');
+        const lineBColor = x_spool < -0.0002 ? '#f97316' : (x_spool > 0.0002 ? '#38bdf8' : '#64748b');
+
+        ctx.strokeStyle = lineAColor;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(pvX + pvW / 2, 158);
+        ctx.lineTo(powerCylX - 26, 158);
+        ctx.stroke();
+
+        ctx.strokeStyle = lineBColor;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(pvX + pvW / 2, 192);
+        ctx.lineTo(powerCylX - 26, 192);
+        ctx.stroke();
+
+        // Pilot Valve Housing
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(pvX - pvW / 2, pvY - pvH / 2, pvW, pvH);
+        ctx.strokeRect(pvX - pvW / 2, pvY - pvH / 2, pvW, pvH);
+
+        // Pilot Valve Spool (moves vertically by -x_px)
+        const spoolCenterY = pvY - x_px;
+        ctx.fillStyle = '#e2e8f0';
+        // Top & bottom spool lands
+        ctx.fillRect(pvX - 13, spoolCenterY - 22, 26, 10);
+        ctx.fillRect(pvX - 13, spoolCenterY + 12, 26, 10);
+        // Spool stem
+        ctx.fillRect(pvX - 3, pilotPivotY, 6, (spoolCenterY + 18) - pilotPivotY);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('Pilot Valve', pvX - 28, pvY + pvH / 2 + 15);
+
+        // Power Cylinder Housing (Ap)
+        const pcW = 52;
+        const pcH = 82;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(powerCylX - pcW / 2, powerCylY - pcH / 2, pcW, pcH);
+        ctx.strokeRect(powerCylX - pcW / 2, powerCylY - pcH / 2, pcW, pcH);
+
+        // Oil chamber tints inside Power Cylinder
+        const pistonCenterY = powerCylY + y_px;
+        ctx.fillStyle = x_spool > 0.0002 ? 'rgba(249, 115, 22, 0.28)' : 'rgba(56, 189, 248, 0.16)';
+        ctx.fillRect(powerCylX - pcW / 2 + 2, powerCylY - pcH / 2 + 2, pcW - 4, (pistonCenterY - 6) - (powerCylY - pcH / 2 + 2));
+
+        ctx.fillStyle = x_spool < -0.0002 ? 'rgba(249, 115, 22, 0.28)' : 'rgba(56, 189, 248, 0.16)';
+        ctx.fillRect(powerCylX - pcW / 2 + 2, pistonCenterY + 6, pcW - 4, (powerCylY + pcH / 2 - 2) - (pistonCenterY + 6));
+
+        // Power Piston & Rod connected to Inlet Valve
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(powerCylX - pcW / 2 + 3, pistonCenterY - 6, pcW - 6, 12);
+        // Piston rod down to inlet valve
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(powerCylX - 4, pistonCenterY + 6, 8, (inletValveY - 12 + y_px * 0.45) - (pistonCenterY + 6));
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(`Power Cylinder`, powerCylX - 38, powerCylY - pcH / 2 - 8);
+
+        // -----------------------------------------------------------------------
+        // F. MECHANICAL LEVER, HINGE & FLOAT
+        // -----------------------------------------------------------------------
+        // Wall support & Hinge on left
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(hingeX - 18, hingeY - 22, 12, 44);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hingeX - 6, hingeY);
+        ctx.lineTo(hingeX, hingeY);
+        ctx.stroke();
+
+        // Float rod from lever right end down to water surface
+        const floatRadius = 15;
+        const floatCenterY = waterTopY;
+        const leverRightY = floatCenterY - (hingeY - (tankY + tankH - baseWaterH)) - 150;
+        // Keep exact kinematic geometry: lever goes from (hingeX, hingeY) to (floatX, floatY)
+        const actualFloatRodBottom = waterTopY;
+        const actualLeverRightY = actualFloatRodBottom - 165;
+        const actualPilotJointY = hingeY + leverRatio * (actualLeverRightY - hingeY);
+
+        // Re-align spool rod smoothly to lever pilot joint
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pvX, actualPilotJointY);
+        ctx.lineTo(pvX, spoolCenterY - 22);
+        ctx.stroke();
+
+        // Float rod
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(floatX, actualLeverRightY);
+        ctx.lineTo(floatX, actualFloatRodBottom);
+        ctx.stroke();
+
+        // Floating ball on water surface
+        ctx.beginPath();
+        ctx.arc(floatX, actualFloatRodBottom, floatRadius, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Rigid Lever Bar
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hingeX, hingeY);
+        ctx.lineTo(floatX, actualLeverRightY);
+        ctx.stroke();
+
+        // Pivot pins
+        [
+          { x: hingeX, y: hingeY },
+          { x: pvX, y: actualPilotJointY },
+          { x: floatX, y: actualLeverRightY }
+        ].forEach(pt => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+
+        // Dimension labels a and b above lever
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(`a = ${params.a.toFixed(2)}m`, (hingeX + pvX) / 2 - 22, hingeY - 16);
+        ctx.fillText(`b = ${params.b.toFixed(2)}m`, (pvX + floatX) / 2 - 22, hingeY - 16);
+
+        // Motion indicator arrows for x, y, h
+        if (Math.abs(state.h) > 0.0005) {
+          const dirH = state.h > 0 ? -1 : 1;
+          drawArrow(floatX + 26, actualFloatRodBottom, floatX + 26, actualFloatRodBottom + dirH * 24, '#fbbf24', 2.5);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText('h', floatX + 33, actualFloatRodBottom + 4);
+
+          drawArrow(pvX - 26, actualPilotJointY, pvX - 26, actualPilotJointY + dirH * 20, '#38bdf8', 2.5);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('x', pvX - 38, actualPilotJointY + 4);
+        }
+        if (Math.abs(state.y) > 0.0005) {
+          const dirY = state.y > 0 ? 1 : -1;
+          drawArrow(powerCylX + 34, pistonCenterY, powerCylX + 34, pistonCenterY + dirY * 22, '#f97316', 2.5);
+          ctx.fillStyle = '#f97316';
+          ctx.fillText('y', powerCylX + 41, pistonCenterY + 4);
+        }
+      }
+
+      function updateTelemetry() {
+        const { leverRatio } = getDerived();
+        const x_spool = leverRatio * state.h;
+        const qi = -params.Kv * state.y;
+        const qo = state.h / params.R;
+        const qd = state.stepActive ? state.activeQd : 0;
+
+        document.getElementById('teleTime').textContent = `${state.t.toFixed(2)} s`;
+        document.getElementById('teleH').textContent = `${state.h >= 0 ? '+' : ''}${state.h.toFixed(4)} m`;
+        document.getElementById('teleY').textContent = `${state.y >= 0 ? '+' : ''}${state.y.toFixed(4)} m`;
+        document.getElementById('teleX').textContent = `${x_spool >= 0 ? '+' : ''}${(x_spool * 1000).toFixed(2)} mm`;
+        document.getElementById('teleTotalH').textContent = `${(params.H0 + state.h).toFixed(4)} m`;
+        document.getElementById('teleQi').innerHTML = `${qi >= 0 ? '+' : ''}${qi.toFixed(4)} m&sup3;/s`;
+        document.getElementById('teleQo').innerHTML = `${qo >= 0 ? '+' : ''}${qo.toFixed(4)} m&sup3;/s`;
+        document.getElementById('teleQd').innerHTML = `${qd >= 0 ? '+' : ''}${qd.toFixed(4)} m&sup3;/s`;
+      }
+
+      // =========================================================================
+      // 5. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTimestamp = null;
+
+      function loop(timestamp) {
+        if (lastTimestamp === null) lastTimestamp = timestamp;
+        const elapsed = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        if (state.running) {
+          const simDt = elapsed * params.speed;
+          const subSteps = 10;
+          const hStep = simDt / subSteps;
+          for (let i = 0; i < subSteps; i++) {
+            rk4Step(hStep);
+          }
+          state.wavePhase += elapsed * 4.5;
+        }
+
+        renderScene();
+        updateTelemetry();
+        requestAnimationFrame(loop);
+      }
+
+      // Initialize UI and start loop
+      syncSlidersFromParams();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+<script>
+(function () {
+  // ===== Task #6: step plot + Bode plots + response metrics (uses window.System3Sandbox API) =====
+  const API = window.System3Sandbox, $ = id => document.getElementById(id);
+  const CL = { tx: '#f1f5f9', mut: '#94a3b8', grid: 'rgba(148,163,184,.16)', axis: '#64748b', ac: '#38bdf8', g: '#22c55e', w: '#f59e0b', r: '#ef4444', o: '#f97316' };
+  const f = v => { const A = Math.abs(v); if (!isFinite(v)) return '∞'; if (A === 0) return '0'; if (A >= 1e4 || A < 1e-3) return v.toExponential(2); return String(+v.toPrecision(3)); };
+  let M = {}, S = {};
+
+  function analyse() {
+    const p = API.getParams(), tf = API.getTransferFunction(), b1 = tf.num[0], a1 = tf.den[1], a0 = tf.den[2];
+    const C = p.C, R = p.R, K = p.Kv * p.K1 * p.leverRatio, sig = a1 / 2, disc = a1 * a1 - 4 * a0;
+    let type, wd = 0, p1, p2;
+    if (disc < -1e-12 * a1 * a1) { type = 'Underdamped'; wd = Math.sqrt(-disc) / 2; p1 = [-sig, wd]; p2 = [-sig, -wd]; }
+    else if (disc > 1e-12 * a1 * a1) { type = 'Overdamped'; const r = Math.sqrt(disc); p1 = [(-a1 + r) / 2, 0]; p2 = [(-a1 - r) / 2, 0]; }
+    else { type = 'Critically damped'; p1 = p2 = [-sig, 0]; }
+    const mag = q => Math.hypot(q[0], q[1]), slow = Math.min(mag(p1), mag(p2)), fast = Math.max(mag(p1), mag(p2));
+    const Tmax = Math.min(Math.max(6 / Math.min(Math.abs(p1[0]), Math.abs(p2[0])), 5), 2000), dt = Math.min(Tmax / 2000, 0.2 / fast);
+    const hA = t => type[0] == 'U' ? Math.exp(-sig * t) * Math.sin(wd * t) / (wd * C) : type[0] == 'O' ? (Math.exp(p1[0] * t) - Math.exp(p2[0] * t)) / ((p1[0] - p2[0]) * C) : t * Math.exp(-sig * t) / C;
+    M = { p, C, R, K, a0, a1, b1, sig, type, wd, p1, p2, wn: tf.wn, z: tf.zeta, Tmax, slow, fast };
+    // step response from the sandbox's own RK4 engine (unit step) + analytical check
+    const r = API.computeStepResponse(Tmax, dt), T = r.t, H = r.h, A = T.map(hA);
+    let hp = -1e99, ip = 0, hm = 1e99, im = 0, err = 0, is = 0;
+    H.forEach((v, i) => { if (v > hp) { hp = v; ip = i } if (v < hm) { hm = v; im = i } err = Math.max(err, Math.abs(v - A[i])); });
+    H.forEach((v, i) => { if (Math.abs(v) > .02 * hp) is = i });
+    const i10 = H.findIndex(v => v >= .1 * hp), i90 = H.findIndex(v => v >= .9 * hp);
+    S = { T, H, A, hp, tp: T[ip], hm, tr: T[i90] - T[i10], ts: T[Math.min(is + 1, T.length - 1)], err };
+    // Bode from the sandbox's computeBode
+    const b = API.computeBode(slow / 30, fast * 30, 400), W = b.omega, Mg = b.mag_dB, Ph = b.phase_deg;
+    const Al = W.map(w => 20 * Math.log10(w * b1 / a0)), Ah = W.map(w => 20 * Math.log10(b1 / w));
+    const mx = Math.max(...Mg), ihp = Mg.indexOf(mx); let wL = null, wH = null;
+    for (let i = 1; i < W.length; i++) { if (wL === null && Mg[i - 1] < mx - 3.01 && Mg[i] >= mx - 3.01) wL = W[i]; if (i > ihp && wH === null && Mg[i] <= mx - 3.01) wH = W[i]; }
+    const wgc = Math.sqrt((-1 / (R * R) + Math.sqrt(1 / Math.pow(R, 4) + 4 * C * C * K * K)) / (2 * C * C)), pm = 90 - Math.atan(C * R * wgc) * 180 / Math.PI;
+    Object.assign(S, { W, Mg, Ph, Al, Ah, mx, wpk: W[ihp], wL, wH, wgc, pm });
+  }
+
+  function plot(cv, ser, o) {
+    if (!cv) return; cv._r = () => plot(cv, ser, o);
+    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const m = { l: 58, r: 14, t: 14, b: 38 }, pw = w - m.l - m.r, ph = h - m.t - m.b, { x0, x1, y0, y1 } = o;
+    const lx0 = Math.log10(x0), lx1 = Math.log10(x1);
+    const X = v => m.l + (o.log ? (Math.log10(v) - lx0) / (lx1 - lx0) : (v - x0) / (x1 - x0)) * pw, Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * ph;
+    const nice = (a, b) => { const sp = (b - a) / 5, mg = 10 ** Math.floor(Math.log10(sp)), r = sp / mg, s = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mg, out = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) out.push(+v.toPrecision(10)); return out; };
+    g.font = '11px "Segoe UI",sans-serif'; g.fillStyle = CL.mut; g.lineWidth = 1;
+    const xt = []; if (o.log) { for (let e = Math.ceil(lx0); e <= Math.floor(lx1); e++) xt.push(10 ** e); } else xt.push(...nice(x0, x1));
+    g.strokeStyle = CL.grid; xt.forEach(v => { const x = X(v); g.beginPath(); g.moveTo(x, m.t); g.lineTo(x, m.t + ph); g.stroke(); g.textAlign = 'center'; g.fillText(f(v), x, h - m.b + 14); });
+    (o.yt || nice(y0, y1)).forEach(v => { const y = Y(v); g.strokeStyle = Math.abs(v) < 1e-12 ? CL.axis : CL.grid; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw, y); g.stroke(); g.textAlign = 'right'; g.fillText(f(v), m.l - 5, y + 4); });
+    g.textAlign = 'center'; g.fillText(o.xl, m.l + pw / 2, h - 4); g.save(); g.translate(12, m.t + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.yl, 0, 0); g.restore();
+    g.strokeStyle = CL.axis; g.strokeRect(m.l, m.t, pw, ph);
+    g.save(); g.beginPath(); g.rect(m.l, m.t, pw, ph); g.clip();
+    (o.vl || []).forEach(v => { if (v.x < x0 || v.x > x1) return; g.strokeStyle = CL[v.c]; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(v.x), m.t); g.lineTo(X(v.x), m.t + ph); g.stroke(); g.setLineDash([]); g.fillStyle = CL[v.c]; g.textAlign = 'left'; g.fillText(v.l, X(v.x) + 3, m.t + 11); });
+    (o.hl || []).forEach(v => { if (v.y < y0 || v.y > y1) return; g.strokeStyle = CL[v.c]; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(m.l, Y(v.y)); g.lineTo(m.l + pw, Y(v.y)); g.stroke(); g.setLineDash([]); g.fillStyle = CL[v.c]; g.textAlign = 'left'; g.fillText(v.l, m.l + 4, Y(v.y) - 4); });
+    ser.forEach(s => { g.strokeStyle = CL[s.c]; g.lineWidth = s.w || 2; g.setLineDash(s.d || []); g.beginPath(); const st = s.step || 1; for (let i = 0; i < s.x.length; i += st) { const px = X(s.x[i]), py = Y(s.y[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); });
+    g.restore(); g.setLineDash([]);
+    if (cv._h != null && cv._h >= m.l && cv._h <= m.l + pw) {   // hover read-out
+      const q = cv._h, xv = o.log ? 10 ** (lx0 + (q - m.l) / pw * (lx1 - lx0)) : x0 + (q - m.l) / pw * (x1 - x0), s = ser[o.main || 0];
+      let bi = 0, bd = 1e99; for (let i = 0; i < s.x.length; i++) { const d = Math.abs(X(s.x[i]) - q); if (d < bd) { bd = d; bi = i; } }
+      const px = X(s.x[bi]), py = Y(s.y[bi]); g.strokeStyle = CL.tx; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(px, m.t); g.lineTo(px, m.t + ph); g.stroke(); g.setLineDash([]);
+      g.fillStyle = CL.tx; g.beginPath(); g.arc(px, py, 4, 0, 7); g.fill();
+      const txt = `${o.xs} = ${f(s.x[bi])},  ${o.ys} = ${f(s.y[bi])}`, tw = g.measureText(txt).width + 12, bx = Math.min(Math.max(px - tw / 2, m.l), m.l + pw - tw);
+      g.fillStyle = 'rgba(15,23,42,.92)'; g.fillRect(bx, m.t + 16, tw, 20); g.strokeStyle = CL.axis; g.strokeRect(bx, m.t + 16, tw, 20); g.fillStyle = CL.tx; g.textAlign = 'left'; g.fillText(txt, bx + 6, m.t + 30);
+    }
+  }
+
+  // ===== Lecture-style asymptotic Bode (components + composite + exact) + polar plot; System 3 or lecture examples =====
+  let mode = 'G', showComp = true;
+  const L10 = Math.log10, DEG = 180 / Math.PI, cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  const EX = {
+    E1: { t: 'Lecture ex. 1: G(s) = 1/[(s+2)(s+4)]', m: { K0: 1 / 8, n: 0, zeros: [], real: [2, 4], quad: null }, s: 'G(s) = 0.125 / [(s/2 + 1)(s/4 + 1)]' },
+    E2: { t: 'Lecture ex. 2: G(s) = K(s+3)/[s(s+1)(s+2)], K = 1', m: { K0: 1.5, n: -1, zeros: [3], real: [1, 2], quad: null }, s: 'G(s) = 1.5 (s/3 + 1) / [s (s + 1)(s/2 + 1)]' },
+    E3: { t: 'Lecture ex. 3: G(s) = (s+3)/[(s+2)(s²+2s+25)]', m: { K0: 3 / 50, n: 0, zeros: [3], real: [2], quad: { wn: 5, z: .2 } }, s: 'G(s) = (3/50)(s/3 + 1) / [(s/2 + 1)(s²/25 + 2s/25 + 1)]' }
+  };
+  function fmodel() {
+    if (EX[mode]) return EX[mode].m;
+    const real = [], K = M.K; let quad = null;
+    if (M.type[0] == 'O') real.push(-M.p1[0], -M.p2[0]); else quad = { wn: M.wn, z: M.z };
+    return mode == 'G' ? { K0: 1 / K, n: 1, zeros: [], real, quad } : { K0: K * M.R, n: -1, zeros: [], real: [1 / (M.R * M.C)], quad: null };
+  }
+  function evalM(m, w, asy) {
+    let mag = 20 * L10(m.K0) + m.n * 20 * L10(w), ph = m.n * 90;
+    m.zeros.forEach(z => { if (asy) { if (w > z) mag += 20 * L10(w / z); ph += 45 * cl(L10(10 * w / z), 0, 2); } else { mag += 10 * L10(1 + (w / z) ** 2); ph += Math.atan(w / z) * DEG; } });
+    m.real.forEach(p => { if (asy) { if (w > p) mag -= 20 * L10(w / p); ph -= 45 * cl(L10(10 * w / p), 0, 2); } else { mag -= 10 * L10(1 + (w / p) ** 2); ph -= Math.atan(w / p) * DEG; } });
+    if (m.quad) { const q = m.quad, r = w / q.wn; if (asy) { if (w > q.wn) mag -= 40 * L10(w / q.wn); ph -= 90 * cl(L10(10 * w / q.wn), 0, 2); } else { mag -= 10 * L10((1 - r * r) ** 2 + (2 * q.z * r) ** 2); ph -= Math.atan2(2 * q.z * r, 1 - r * r) * DEG; } }
+    return [mag, ph];
+  }
+  function buildBode() {
+    const m = fmodel(), ex = !!EX[mode], cs = [...m.zeros, ...m.real, ...(m.quad ? [m.quad.wn] : []), ...(ex ? [] : [M.wn])], lo = Math.min(...cs) / 30, hi = Math.max(...cs) * 30;
+    const W = [], E = { mag: [], ph: [] }, A = { mag: [], ph: [] }, comps = [];
+    for (let i = 0; i <= 400; i++) {
+      const w = lo * Math.pow(hi / lo, i / 400); W.push(w);
+      const e = evalM(m, w, false), a = evalM(m, w, true); E.mag.push(e[0]); E.ph.push(e[1]); A.mag.push(a[0]); A.ph.push(a[1]);
+      const cc = [{ mag: 20 * L10(m.K0) + m.n * 20 * L10(w), ph: m.n * 90 }];
+      m.zeros.forEach(z => cc.push({ mag: w > z ? 20 * L10(w / z) : 0, ph: 45 * cl(L10(10 * w / z), 0, 2) }));
+      m.real.forEach(p => cc.push({ mag: w > p ? -20 * L10(w / p) : 0, ph: -45 * cl(L10(10 * w / p), 0, 2) }));
+      if (m.quad) cc.push({ mag: w > m.quad.wn ? -40 * L10(w / m.quad.wn) : 0, ph: -90 * cl(L10(10 * w / m.quad.wn), 0, 2) });
+      cc.forEach((c, k) => { (comps[k] = comps[k] || { mag: [], ph: [] }).mag.push(c.mag); comps[k].ph.push(c.ph); });
+    }
+    let errMag = 0, errPh = 0; W.forEach((w, i) => { errMag = Math.max(errMag, Math.abs(E.mag[i] - A.mag[i])); errPh = Math.max(errPh, Math.abs(E.ph[i] - A.ph[i])); });
+    const lg = (i, t) => W[i - 1] * Math.pow(W[i] / W[i - 1], t);
+    const gc = (arr, asy) => { for (let i = 1; i < W.length; i++) if (arr[i - 1] > 0 && arr[i] <= 0) { const w = lg(i, arr[i - 1] / (arr[i - 1] - arr[i])); return { w, pm: 180 + evalM(m, w, asy)[1] }; } return null; };
+    const cE = gc(E.mag, false), cA = gc(A.mag, true); let pc = null;
+    for (let i = 1; i < W.length; i++) if (E.ph[i - 1] > -180 && E.ph[i] <= -180) { const w = lg(i, (E.ph[i - 1] + 180) / (E.ph[i - 1] - E.ph[i])); pc = { w, gm: -evalM(m, w, false)[0] }; break; }
+    const sg = v => (v > 0 ? '+' : '') + v;
+    const pts = [...m.zeros.map(z => [z, 20]), ...m.real.map(p => [p, -20]), ...(m.quad ? [[m.quad.wn, -40]] : [])].sort((a, b) => a[0] - b[0]);
+    let sl = m.n * 20, s = (ex ? `<b>${EX[mode].t}</b><br>` : '') + `<b>Asymptotic magnitude:</b> ${sg(sl)} dB/dec for ω &lt; ${f(pts[0][0])}`; pts.forEach(p => { sl += p[1]; s += `, then ${sg(sl)} dB/dec after ω = ${f(p[0])}`; });
+    s += `.<br><b>Phase:</b> ${m.n * 90}° at low frequency; each real pole −45°/dec from p/10 to 10p, each zero +45°/dec; a quadratic factor −90°/dec from ωn/10 to 10ωn.`;
+    s += `<br><b>Standard form:</b> ` + (ex ? EX[mode].s : mode == 'G'
+      ? `G(s) = ${f(m.K0)} · s / ` + (m.quad ? `(s²/${f(M.wn ** 2)} + ${f(2 * M.z / M.wn)}·s + 1)` : `[(s/${f(m.real[0])} + 1)(s/${f(m.real[1])} + 1)]`) + `, 20log(1/K) = ${f(20 * L10(m.K0))} dB`
+      : `L(s) = ${f(m.K0)} / [ s (s/${f(m.real[0])} + 1) ]`);
+    if (m.quad) s += `<br><b>Correction at ωn:</b> −20log(2ζ) = ${f(-20 * L10(2 * m.quad.z))} dB (exact minus asymptote).`;
+    if (mode != 'G') s += `<br><b>Margins (exact):</b> ` + (cE ? `ωgc = ${f(cE.w)} rad/s, PM = ${f(cE.pm)}°` : 'no gain crossover (|G| never reaches 0 dB): PM = ∞') + '; ' + (pc ? `ωpc = ${f(pc.w)} rad/s, GM = ${f(pc.gm)} dB` : 'phase never reaches −180°: GM = ∞') + (cA ? `.<br><b>Margins (asymptotic):</b> ωgc ≈ ${f(cA.w)} rad/s, PM ≈ ${f(cA.pm)}°` : '');
+    return { W, E, A, comps, m, cs, ex, errMag, errPh, wgcA: cA && cA.w, pmA: cA && cA.pm, wgcE: cE && cE.w, pmE: cE && cE.pm, wlo3: Math.min(...cs) / 3, info: s };
+  }
+  function nt(a, b) { const sp = (b - a) / 5, mg = 10 ** Math.floor(L10(sp)), r = sp / mg, s = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mg, out = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) out.push(+v.toPrecision(10)); return out; }
+  function drawPolar() {
+    const cv = $('polarCanvas'), b = S.bd; if (!cv) return;
+    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const pts = []; b.W.forEach((om, i) => { if (om >= b.wlo3) { const r = 10 ** (b.E.mag[i] / 20), a = b.E.ph[i] / DEG; pts.push([r * Math.cos(a), r * Math.sin(a), om]); } });
+    let xa = Math.min(0, ...pts.map(p => p[0])), xb = Math.max(0, ...pts.map(p => p[0])), ym = Math.max(...pts.map(p => Math.abs(p[1])), 1e-9);
+    const showM1 = mode != 'G' && Math.max(Math.abs(xa), xb, ym) >= .3; if (showM1) xa = Math.min(xa, -1);
+    const px = (xb - xa) * .12 + 1e-9, py = ym * .15; xa -= px; xb += px;
+    const m = { l: 50, r: 12, t: 12, b: 30 }, pw = w - m.l - m.r, ph = h - m.t - m.b, sc = Math.min(pw / (xb - xa), ph / (2 * (ym + py)));
+    const cx = m.l + pw / 2 - (xa + xb) / 2 * sc, cy = m.t + ph / 2, X = v => cx + v * sc, Y = v => cy - v * sc;
+    g.font = '11px "Segoe UI",sans-serif'; g.fillStyle = CL.mut; g.lineWidth = 1;
+    g.save(); g.beginPath(); g.rect(m.l, m.t, pw, ph); g.clip();
+    nt((m.l - cx) / sc, (m.l + pw - cx) / sc).forEach(v => { g.strokeStyle = Math.abs(v) < 1e-12 ? CL.axis : CL.grid; g.beginPath(); g.moveTo(X(v), m.t); g.lineTo(X(v), m.t + ph); g.stroke(); });
+    nt((cy - m.t - ph) / sc, (cy - m.t) / sc).forEach(v => { g.strokeStyle = Math.abs(v) < 1e-12 ? CL.axis : CL.grid; g.beginPath(); g.moveTo(m.l, Y(v)); g.lineTo(m.l + pw, Y(v)); g.stroke(); });
+    [1, -1].forEach(sgn => { g.strokeStyle = CL.ac; g.lineWidth = 2; g.setLineDash(sgn > 0 ? [] : [5, 4]); g.beginPath(); pts.forEach((p, i) => { const x = X(p[0]), y = Y(sgn * p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+    g.setLineDash([]);
+    if (showM1) { g.strokeStyle = CL.r; g.lineWidth = 2; g.beginPath(); g.moveTo(X(-1) - 5, Y(0) - 5); g.lineTo(X(-1) + 5, Y(0) + 5); g.moveTo(X(-1) + 5, Y(0) - 5); g.lineTo(X(-1) - 5, Y(0) + 5); g.stroke(); g.fillStyle = CL.r; g.textAlign = 'center'; g.fillText('−1', X(-1), Y(0) - 9); }
+    b.cs.slice(0, 3).forEach(c => { let bi = -1, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(L10(p[2] / c)); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0 && bd < .05) { g.fillStyle = CL.g; g.beginPath(); g.arc(X(pts[bi][0]), Y(pts[bi][1]), 4, 0, 7); g.fill(); g.textAlign = 'left'; g.fillText('ω=' + f(c), X(pts[bi][0]) + 6, Y(pts[bi][1]) - 4); } });
+    g.restore(); g.fillStyle = CL.mut; g.textAlign = 'center'; g.fillText('Real axis', m.l + pw / 2, h - 6); g.save(); g.translate(12, m.t + ph / 2); g.rotate(-Math.PI / 2); g.fillText('Imaginary axis', 0, 0); g.restore();
+    g.strokeStyle = CL.axis; g.strokeRect(m.l, m.t, pw, ph);
+    g.textAlign = 'center'; nt((m.l - cx) / sc, (m.l + pw - cx) / sc).forEach(v => g.fillText(f(v), X(v), m.t + ph + 13)); g.textAlign = 'right'; nt((cy - m.t - ph) / sc, (cy - m.t) / sc).forEach(v => g.fillText(f(v), m.l - 4, Y(v) + 4));
+  }
+  function drawBode() {
+    const b = S.bd, W = b.W, x0 = W[0], x1 = W[W.length - 1], isG = mode == 'G', ms = [], ps = [];
+    if (showComp) b.comps.forEach(c => { ms.push({ x: W, y: c.mag, c: 'mut', w: 1, d: [3, 4] }); ps.push({ x: W, y: c.ph, c: 'mut', w: 1, d: [3, 4] }); });
+    ms.push({ x: W, y: b.A.mag, c: 'w', w: 2.5 }); ps.push({ x: W, y: b.A.ph, c: 'w', w: 2.5 });
+    ms.push({ x: W, y: b.E.mag, c: 'ac', w: 2 }); ps.push({ x: W, y: b.E.ph, c: 'ac', w: 2 });
+    const all = [...b.E.mag, ...b.A.mag], lo = Math.min(...all), hi = Math.max(...all), p = (hi - lo) * .1 + 2;
+    const ap = [...b.E.ph, ...b.A.ph], plo = Math.floor((Math.min(...ap) - 10) / 45) * 45, phi = Math.ceil((Math.max(...ap) + 10) / 45) * 45, yt = [];
+    for (let v = plo; v <= phi; v += (phi - plo > 360 ? 90 : 45)) yt.push(v);
+    const vl = b.ex ? b.cs.map(c => ({ x: c, c: 'g', l: '' })) : [{ x: M.wn, c: 'g', l: 'ωn' }]; if (!isG && b.wgcE) vl.push({ x: b.wgcE, c: 'r', l: 'ωgc' });
+    const nm = isG ? 'G' : (b.ex ? 'G' : 'L');
+    plot($('bodeMagCanvas'), ms, { log: 1, x0, x1, y0: lo - p, y1: hi + p, xl: 'ω (rad/s)', yl: '20 log|' + nm + '(jω)| (dB)', xs: 'ω', ys: 'dB', vl, main: ms.length - 1 });
+    plot($('bodePhCanvas'), ps, { log: 1, x0, x1, y0: plo, y1: phi, yt, xl: 'ω (rad/s)', yl: 'Phase (deg)', xs: 'ω', ys: '°', vl, hl: isG ? [] : [{ y: -180, c: 'r', l: '−180°' }], main: ps.length - 1 });
+    $('bodeInfo').innerHTML = b.info; drawPolar();
+  }
+
+  function draw() {
+    const lo = Math.min(S.hm, 0), hi = Math.max(S.hp, 1e-12), pad = (hi - lo) * .12;
+    plot($('stepCanvas'), [{ x: S.T, y: S.H, c: 'ac', w: 2, step: 1 }, { x: S.T, y: S.A, c: 'w', w: 1.5, d: [2, 5], step: 25 }],
+      { x0: 0, x1: M.Tmax, y0: lo - pad, y1: hi + pad, xl: 'time t (s)', yl: 'h(t) (m)', xs: 't', ys: 'h', vl: [{ x: S.tp, c: 'g', l: 'tp' }, { x: S.ts, c: 'r', l: 'ts' }] });
+    drawBode();
+  }
+
+  function metrics() {
+    const el = $('metrics-slot'), c = [], neg = S.hm < -1e-9 * S.hp, pz = q => q[1] ? `${f(q[0])} ± j${f(Math.abs(q[1]))}` : f(q[0]);
+    const add = (a, b, d, cls) => c.push(`<div class="m-card"><div class="m-l">${a}</div><div class="m-v ${cls || ''}">${b}</div><div class="m-h">${d || ''}</div></div>`);
+    const pk = S.hp * Math.abs(M.p.qd), lin = pk > M.p.H0;
+    add('Response type', M.type, 'poles in LHP: stable'); add('Poles (rad/s)', M.type[0] == 'O' ? f(M.p1[0]) + ', ' + f(M.p2[0]) : pz(M.p1) + (M.p1[1] ? '' : ' (double)'), 'zero at s = 0');
+    add('Natural freq. ω<sub>n</sub>', f(M.wn) + ' rad/s', ''); add('Damping ratio ζ', f(M.z), ''); add('Damped freq. ω<sub>d</sub>', M.wd ? f(M.wd) + ' rad/s' : '—', '');
+    add('Peak h<sub>max</sub> (unit step)', f(S.hp) + ' m', 'for q<sub>d</sub> = 1 m³/s'); add('Peak time T<sub>p</sub>', f(S.tp) + ' s', '');
+    add('Rise time (10→90 % of peak)', f(S.tr) + ' s', ''); add('Settling time T<sub>s</sub> (2 % of peak)', f(S.ts) + ' s', 'measured from the RK4 response');
+    add('Negative lobe', neg ? f(S.hm) + ' m' : 'none', neg ? 'ratio ' + f(-S.hm / S.hp) : 'overdamped');
+    add('Steady-state output', '0 m', 'G(0) = 0', 'ok'); add('Steady-state error e<sub>ss</sub>', '0', 'integral action rejects q<sub>d</sub>', 'ok');
+    add('Peak for slider q<sub>d</sub> = ' + f(M.p.qd), f(pk) + ' m', lin ? 'exceeds H̄: outside linear range' : 'linear model (h ≪ H̄)', lin ? 'warn' : '');
+    add('Peak gain |G|<sub>max</sub>', f(S.mx) + ' dB', 'at ω = ' + f(S.wpk) + ' rad/s'); add('−3 dB band', (S.wL ? f(S.wL) : '—') + ' → ' + (S.wH ? f(S.wH) : '—'), 'rad/s');
+    add('Gain crossover ω<sub>gc</sub> (loop)', f(S.wgc) + ' rad/s', 'L(s) = K / [s(Cs + 1/R)]'); add('Phase margin (loop)', f(S.pm) + '°', 'GM = ∞ (phase never reaches −180°)');
+    add('RK4 vs analytical', f(S.err) + ' m', 'max |error| over the run', S.err < 1e-3 * S.hp ? 'ok' : 'warn');
+    const bd = S.bd; add('Asymptotic vs exact (' + mode + ')', f(bd.errMag) + ' dB / ' + f(bd.errPh) + '°', 'max magnitude / phase error over the plot');
+    if (mode == 'L' && bd.wgcA) { add('Asymptotic ω<sub>gc</sub>', f(bd.wgcA) + ' rad/s', 'exact ' + f(bd.wgcE) + ' rad/s'); add('Asymptotic phase margin', f(bd.pmA) + '°', 'exact ' + f(bd.pmE) + '°'); }
+    el.className = 'm-grid'; el.innerHTML = c.join('');
+  }
+
+  let pend = false;
+  function update() { analyse(); S.bd = buildBode(); draw(); metrics(); }
+  function schedule() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; update(); }); }
+  ['stepCanvas', 'bodeMagCanvas', 'bodePhCanvas'].forEach(id => {
+    const cv = $(id); if (!cv) return;
+    cv.addEventListener('mousemove', e => { cv._h = e.clientX - cv.getBoundingClientRect().left; cv._r && cv._r(); });
+    cv.addEventListener('mouseleave', () => { cv._h = null; cv._r && cv._r(); });
+  });
+  $('modeSel').onchange = e => { mode = e.target.value; update(); };
+  $('showComp').onchange = e => { showComp = e.target.checked; update(); };
+  API.onParamsChange(schedule); window.addEventListener('resize', schedule); update();
+  window.S3Analysis = { update, get last() { return { M, S }; } };
+})();
+</script>
+</body>
+</html>
